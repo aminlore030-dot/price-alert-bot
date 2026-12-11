@@ -29,6 +29,8 @@ function splitCoin(raw) {
 function normalizeCoin(raw) {
   const ix = idxName(raw);
   if (ix) return ix;
+  const fx = fxName(raw);
+  if (fx) return fx;
   const x = splitCoin(raw);
   return x ? x.base + (x.perp ? "USDT.P" : "") : "";
 }
@@ -48,6 +50,67 @@ function idxText(coin, text) {
   return u === "%" ? text + "%" : u === "B" ? "$" + text + "B" : text;
 }
 
+
+
+// ---- Forex pairs and metals (TradingView OANDA/FX style): EURUSD, GBPJPY, XAUUSD, XAGUSD, GOLD, SILVER ...
+const FX_CCY = ["USD","EUR","GBP","JPY","CHF","CAD","AUD","NZD","SEK","NOK","DKK","SGD","HKD","CNH","CNY","MXN","ZAR","TRY","PLN","HUF","CZK","INR","KRW","BRL","ILS","THB","AED","SAR","RUB"];
+const FX_METALS = ["XAU","XAG","XPT","XPD"];
+const FX_ALIASES = { GOLD: "XAUUSD", SILVER: "XAGUSD", PLATINUM: "XPTUSD", PALLADIUM: "XPDUSD", XAU: "XAUUSD", XAG: "XAGUSD", XPT: "XPTUSD", XPD: "XPDUSD" };
+function fxName(raw) {
+  let c = String(raw || "").toUpperCase().replace(/^(OANDA|FX|FX_IDC|FOREXCOM|TVC|PEPPERSTONE|FXCM|ICMARKETS|CAPITALCOM|SAXO):/, "").replace(/[\s\/_\-.]/g, "");
+  c = FX_ALIASES[c] || c;
+  if (!/^[A-Z]{6}$/.test(c)) return "";
+  const b = c.slice(0, 3), q = c.slice(3);
+  if (b === q || !FX_CCY.includes(q)) return "";
+  return FX_CCY.includes(b) || FX_METALS.includes(b) ? c : "";
+}
+// Yahoo Finance chart: live price + last 1-minute candles, no API key.
+async function yahooChart(sym) {
+  for (const host of ["query1", "query2"]) {
+    try {
+      const r = await fetch(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1m&range=1d`, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }, signal: AbortSignal.timeout(3000) });
+      if (!r.ok) continue;
+      const res = (await r.json())?.chart?.result?.[0];
+      const price = Number(res?.meta?.regularMarketPrice);
+      if (!(price > 0)) continue;
+      const ts = res.timestamp || [], q = res.indicators?.quote?.[0] || {};
+      const rows = [];
+      for (let i = Math.max(0, ts.length - 3); i < ts.length; i++) if (q.high?.[i] != null && q.low?.[i] != null) rows.push([ts[i] * 1000, q.open?.[i], q.high[i], q.low[i]]);
+      return { price, rows };
+    } catch (e) { console.log("[fx] yahoo " + sym + " error: " + e); }
+  }
+  return null;
+}
+async function metalUsd(m) {
+  const v = await getPerp(m);
+  if (v != null) return v;
+  try {
+    const r = await fetch("https://api.gold-api.com/price/" + m, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(3000) });
+    const p = Number((await r.json())?.price);
+    if (p > 0) return p;
+  } catch (e) { console.log("[fx] gold-api " + m + " error: " + e); }
+  return null;
+}
+async function getFx(pair) {
+  const b = pair.slice(0, 3), q = pair.slice(3);
+  if (FX_METALS.includes(b)) {
+    const usd = await metalUsd(b);
+    if (usd == null || q === "USD") return usd;
+    const rate = await yahooChart("USD" + q + "=X");
+    return rate ? usd * rate.price : null;
+  }
+  const y = await yahooChart(pair + "=X");
+  return y ? y.price : null;
+}
+async function getFxCandles(pair) {
+  const b = pair.slice(0, 3), q = pair.slice(3);
+  if (FX_METALS.includes(b)) {
+    if (q !== "USD") return null;
+    return getCandles(b + "USDT.P");
+  }
+  const y = await yahooChart(pair + "=X");
+  return y && y.rows.length ? y.rows : null;
+}
 
 async function apiCall(env, method, params, token) {
   const url = `https://api.telegram.org/bot${token || env.TELEGRAM_TOKEN}/${method}`;
@@ -387,6 +450,8 @@ function getPrice(coin) {
 async function getPriceRaw(coin) {
   const ix = idxName(coin);
   if (ix) return getIndexValue(ix);
+  const fx = fxName(coin);
+  if (fx) return getFx(fx);
   const x = splitCoin(coin) || { base: coin.toUpperCase(), perp: false };
   const c = x.base;
   if (x.perp) return getPerp(c);
@@ -418,6 +483,7 @@ function parseNote(note) {
 // High/low of the last few 1-minute candles: a wick that touched a target between two cron ticks still fires the alert.
 async function getCandles(coin) {
   if (idxName(coin)) return null;
+  if (fxName(coin)) return getFxCandles(fxName(coin));
   const x = splitCoin(coin) || { base: coin.toUpperCase(), perp: false }, c = x.base;
   const srcs = x.perp ? [
     [`https://fapi.binance.com/fapi/v1/klines?symbol=${c}USDT&interval=1m&limit=3`, (d) => d],
@@ -2668,8 +2734,10 @@ function show(t){tab=t;const sec=isU(t)?'u':t;['a','s','p','g','k','w','c','u'].
  if(t==='s'){if(Date.now()-_sAt>30000)loadS()}else if(t==='p'){if(Date.now()-_pAt>30000)loadP()}else if(t==='g'){if(Date.now()-_gAt>30000)loadG()}else if(t==='k'){if(Date.now()-_kAt>30000)loadK()}else  if(t==='w'){if(Date.now()-_wAt>30000)loadW()}else if(t==='a'&&Date.now()-_aAt>20000)refresh()}
 const TABS='aspgkwc';
 const STK=new Set(${JSON.stringify([...STOCK_TICKERS])});
-function coinHint(){const h=$('#coinh');if(!h)return;const ix=idxOf($('#coin').value);h.textContent=ix?(IDXU[ix]==='%'?"دامیننس بر حسب درصد است — مثلاً 60.5":"مقدار بر حسب میلیارد دلار است — مثلاً 3500 یعنی 3.5T"):"شاخص‌ها هم ثبت می‌شوند: BTC.D ، ETH.D ، USDT.D ، TOTAL ، TOTAL2 ، TOTAL3"}
-function fixCoin(){const i=$('#coin'),ix=idxOf(i.value);if(ix){i.value=ix;coinHint();return}let v=i.value.toUpperCase().replace(/[\s\/_-]/g,'');const m=/^([A-Z0-9]{1,12}?)(?:USDT)?(\.P)?$/.exec(v);if(m)v=m[1]+((m[2]||STK.has(m[1]))?'USDT.P':'');i.value=v;coinHint()}
+const FXC=${JSON.stringify(FX_CCY)},FXM=${JSON.stringify(FX_METALS)},FXA=${JSON.stringify(FX_ALIASES)};
+function fxOf(v){v=String(v||'').toUpperCase().replace(/^(OANDA|FX|FX_IDC|FOREXCOM|TVC|PEPPERSTONE|FXCM|ICMARKETS|CAPITALCOM|SAXO):/,'').replace(/[\s\/_\-.]/g,'');v=FXA[v]||v;if(!/^[A-Z]{6}$/.test(v))return '';const b=v.slice(0,3),q=v.slice(3);if(b===q||!FXC.includes(q))return '';return FXC.includes(b)||FXM.includes(b)?v:''}
+function coinHint(){const h=$('#coinh');if(!h)return;const ix=idxOf($('#coin').value);h.textContent=ix?(IDXU[ix]==='%'?"دامیننس بر حسب درصد است — مثلاً 60.5":"مقدار بر حسب میلیارد دلار است — مثلاً 3500 یعنی 3.5T"):(fxOf($('#coin').value)?"جفت‌ارز فارکس / فلز — قیمت لحظه‌ای":"شاخص‌ها هم ثبت می‌شوند: BTC.D ، ETH.D ، TOTAL ، فارکس: EURUSD ، فلزات: XAUUSD ، XAGUSD")}
+function fixCoin(){const i=$('#coin'),ix=idxOf(i.value);if(ix){i.value=ix;coinHint();return}const fx=fxOf(i.value);if(fx){i.value=fx;coinHint();return}let v=i.value.toUpperCase().replace(/[\s\/_-]/g,'');const m=/^([A-Z0-9]{1,12}?)(?:USDT)?(\.P)?$/.exec(v);if(m)v=m[1]+((m[2]||STK.has(m[1]))?'USDT.P':'');i.value=v;coinHint()}
 $('#coin').addEventListener('change',fixCoin);$('#coin').addEventListener('blur',fixCoin);$('#coin').addEventListener('input',coinHint);coinHint();
 document.querySelectorAll('.tb button[data-t]').forEach(b=>b.onclick=()=>{show(b.dataset.t);try{history.pushState(null,'','#'+b.dataset.t)}catch(e){}try{localStorage.setItem('tab',b.dataset.t)}catch(e){}scrollTo(0,0)});
 addEventListener('popstate',()=>{const t=location.hash.slice(1);show((t.length===1&&TABS.includes(t))||(isU(t)&&uget(t))?t:'a')});
