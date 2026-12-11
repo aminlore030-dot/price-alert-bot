@@ -3,6 +3,7 @@ import { eq, and } from 'sdk/db';
 import { userState, miniUsers } from '../schema.js';
 import runCron from './cron.js';
 import { idxName, getIndexValue } from '../lib/market-index.js';
+import { fetchBook, fetchCustomBook } from '../lib/book.js';
 
 const fail = (message, status = 400) => { throw new EndpointError(message, { status }); };
 async function read(userId, key, fallback) {
@@ -201,6 +202,12 @@ export default async function (input, ctx) {
     d.last_id=id;await write(uid,'alerts',d);return {ok:true,id};
   }
   if(path==='/api/alerts'&&method==='DELETE'){await write(uid,'alerts',{alerts:[],last_id:0});await write(uid,'reported_ids',[]);return {ok:true};}
+  if(path==='/api/book'&&method==='POST'){
+    const base=String(body.coin||'').toUpperCase().replace(/\.P$/,'').replace(/USDT$/,'').replace(/[^A-Z0-9]/g,'').slice(0,14);
+    if(!base)fail('coin is required');
+    try{return body.custom?await fetchCustomBook(body.custom,base):await fetchBook(String(body.ex||'binance'),base,body.perp!==false);}
+    catch(e){fail(String((e&&e.message)||e).slice(0,160));}
+  }
   if(path==='/api/alerts/reorder'&&method==='POST'){
     const ids=(Array.isArray(body.ids)?body.ids:[]).map(Number),d=await read(uid,'alerts',{alerts:[]}),map=new Map((d.alerts||[]).map(x=>[x.id,x])),out=[];
     for(const id of ids)if(map.has(id)){out.push(map.get(id));map.delete(id);}for(const x of map.values())out.push(x);d.alerts=out;await write(uid,'alerts',d);return {ok:true};

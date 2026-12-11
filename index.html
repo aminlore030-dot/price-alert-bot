@@ -478,6 +478,28 @@ html .tb button.on,html[dir=ltr] .tb button.on{background:var(--acc2);color:#fff
 .tbw{background:color-mix(in srgb,var(--card) 96%,transparent)}
 .tzs{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 16px;min-height:38px;padding:6px 10px;background:var(--card2);border-top:2px solid var(--tx2);border-bottom:2px solid var(--tx2);font:700 12px var(--mono);color:var(--tx);direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tzs b{color:var(--acc)}
+/* order book check (calculator tab) */
+.obk{margin-top:14px;padding:16px}
+.obt{font:800 15px var(--sans);margin-bottom:4px}
+.obr{display:flex;gap:10px}.obr>*{flex:1;min-width:0}
+.obk select{width:100%;min-height:44px;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:var(--rS);padding:0 12px;font:500 14px var(--sans)}
+.obk details{margin:12px 0}.obk summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13px;padding:6px 0}
+.obk details input{margin-top:8px}
+.obh{font-size:12px;color:var(--mut);line-height:1.8;margin:6px 0 2px}
+.obb{border:1px solid var(--cardbd);background:var(--accS);color:var(--acc);border-radius:12px;min-height:40px;padding:0 14px;font:600 12.5px var(--sans);cursor:pointer;margin-top:8px}
+.obb.obx{background:transparent;color:var(--short)}
+#ob-go{margin-top:12px;width:100%}
+#ob-out{margin-top:12px}
+.obs{font:500 12.5px/1.8 var(--mono);color:var(--tx2);direction:ltr;text-align:start;margin:6px 0;word-break:break-word}
+.obw{font-size:12.5px;line-height:1.8;color:var(--amb);background:var(--ambS);border-radius:12px;padding:10px 12px;margin:8px 0}
+.obg{background:var(--cardbg);border:1px solid var(--cardbd);border-radius:16px;padding:12px 14px;margin:10px 0}
+.obgl{font-size:12px;color:var(--mut);margin-top:6px}
+.obgv{display:flex;align-items:center;justify-content:space-between;gap:10px;direction:ltr;font:700 17px var(--mono);margin:2px 0 8px}
+.obgv em{font:500 12px var(--mono);color:var(--mut);font-style:normal}
+.obgv.big span{color:var(--acc);font-size:22px}
+.obl{display:flex;flex-direction:column;gap:3px;margin:8px 0;font-size:12px}
+.obl b{font-weight:700}.obl span{font:500 12px var(--mono);direction:ltr;text-align:start;color:var(--tx2)}
+.obl.bad b{color:var(--short)}.obl.good b{color:var(--long)}
 .w{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
 
 /* ===== mobile layout (<=600px): thumb-reach add button, collapsible filters, compact cards, all-sections sheet ===== */
@@ -1358,6 +1380,87 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&t.tagName==='
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.classList&&e.target.classList.contains('tn'))e.preventDefault()});
 document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('tn'))grow(t)});
 var trs=document.getElementById('trs');if(trs)new MutationObserver(function(){trs.querySelectorAll('textarea.tn').forEach(function(t){setTimeout(function(){grow(t)},60)})}).observe(trs,{childList:true});
+})();</script>
+<script>(function(){var pc=document.getElementById('p-c');if(!pc)return;var en=document.documentElement.lang==='en';
+function L(fa,e){return en?e:fa}
+var BUILT=[['binance','Binance'],['okx','OKX'],['bybit','Bybit'],['bitget','Bitget'],['gate','Gate'],['mexc','MEXC'],['kucoin','KuCoin']];
+function ls(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+function ss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function customs(){try{var a=JSON.parse(ls('obEx','[]'));return Array.isArray(a)?a:[]}catch(e){return[]}}
+var box=document.createElement('div');box.className='sec obk';box.id='obk';
+box.innerHTML='<div class="obt">'+L('چک اوردر بوک','Order book check')+'</div>'
++'<div class="obr"><div><label>'+L('کوین','Coin')+'</label><input id="ob-coin" autocomplete="off" placeholder="BTC / TSLA"></div>'
++'<div><label>'+L('صرافی','Exchange')+'</label><select id="ob-ex"></select></div></div>'
++'<div class="obr"><div><label>'+L('فاصله بعد از دیوار (تیک)','Gap after the wall (ticks)')+'</label><input id="ob-tk" inputmode="numeric" autocomplete="off" value="10"></div>'
++'<div><label>'+L('بازار','Market')+'</label><select id="ob-mk"><option value="perp">'+L('فیوچرز','Perp')+'</option><option value="spot">'+L('اسپات','Spot')+'</option></select></div></div>'
++'<details id="ob-add"><summary>'+L('＋ صرافی دلخواه (بدون key)','+ Custom exchange (no key)')+'</summary>'
++'<div class="obh">'+L('آدرس عمومی depth را وارد کن. در آدرس می‌توانی از {base} ، {symbol} (BTCUSDT) ، {dash} (BTC-USDT) و {under} (BTC_USDT) استفاده کنی. مسیر bids و asks با نقطه جدا می‌شود، مثلاً data.bids','Enter the public depth URL. Use {base}, {symbol} (BTCUSDT), {dash} (BTC-USDT) or {under} (BTC_USDT). Paths to bids / asks are dot-separated, e.g. data.bids')+'</div>'
++'<input id="ob-cn" autocomplete="off" placeholder="'+L('نام صرافی','Name')+'">'
++'<input id="ob-cu" autocomplete="off" dir="ltr" placeholder="https://api.example.com/depth?symbol={symbol}">'
++'<div class="obr"><input id="ob-cb" autocomplete="off" dir="ltr" placeholder="bids path"><input id="ob-ca" autocomplete="off" dir="ltr" placeholder="asks path"></div>'
++'<input id="ob-cm" autocomplete="off" inputmode="decimal" dir="ltr" placeholder="'+L('ضریب اندازه (اختیاری، پیش‌فرض 1)','Size multiplier (optional, default 1)')+'">'
++'<div class="obr"><button type="button" class="obb" id="ob-cs">'+L('ذخیره صرافی','Save exchange')+'</button><button type="button" class="obb obx" id="ob-cd">'+L('حذف صرافی انتخاب‌شده','Delete selected')+'</button></div></details>'
++'<button type="button" class="go" id="ob-go">'+L('بررسی اوردر بوک','Check order book')+'</button><div id="ob-out"></div>';
+pc.appendChild(box);
+var $e=function(i){return document.getElementById(i)};
+function fillEx(sel){var s=$e('ob-ex'),h='';BUILT.forEach(function(b){h+='<option value="b:'+b[0]+'">'+b[1]+'</option>'});
+customs().forEach(function(c,i){h+='<option value="c:'+i+'">'+String(c.name||'custom').replace(/[<>&"]/g,'')+' ★</option>'});s.innerHTML=h;s.value=sel&&s.querySelector('option[value="'+sel+'"]')?sel:'b:binance'}
+fillEx(ls('obExSel','b:binance'));$e('ob-coin').value=ls('obCoin','');$e('ob-mk').value=ls('obMk','perp');
+$e('ob-cs').onclick=function(){var n=$e('ob-cn').value.trim(),u=$e('ob-cu').value.trim(),b=$e('ob-cb').value.trim(),a=$e('ob-ca').value.trim(),m=parseFloat($e('ob-cm').value)||1;
+if(!n||!/^https:\/\//.test(u)||!b||!a){say(L('نام، آدرس https و مسیر bids/asks لازم است','Name, an https URL and the bids/asks paths are required'));return}
+var l=customs();l.push({name:n,url:u,bids:b,asks:a,mult:m});ss('obEx',JSON.stringify(l));fillEx('c:'+(l.length-1));ss('obExSel',$e('ob-ex').value);$e('ob-add').open=false;say(L('صرافی ذخیره شد','Exchange saved'))};
+$e('ob-cd').onclick=function(){var v=$e('ob-ex').value;if(v.slice(0,2)!=='c:'){say(L('فقط صرافی‌های دلخواه حذف می‌شوند','Only custom exchanges can be deleted'));return}
+var l=customs();l.splice(+v.slice(2),1);ss('obEx',JSON.stringify(l));fillEx('b:binance');ss('obExSel','b:binance')};
+$e('ob-ex').onchange=function(){ss('obExSel',this.value)};$e('ob-mk').onchange=function(){ss('obMk',this.value)};
+function num(id){var e=document.getElementById(id);return e?parseFloat(String(e.value||'').replace(/,/g,'')):NaN}
+function usd(n){return n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0)}
+function out(h){$e('ob-out').innerHTML=h}
+function esc2(s){return String(s).replace(/[<>&"]/g,'')}
+function analyze(d,ref,sl,tp,ticks,qty,exName){
+ var bids=d.bids,asks=d.asks,mid=(bids[0][0]+asks[0][0])/2,dir=sl>ref?'short':'long';
+ var tick=Infinity;[bids,asks].forEach(function(s){for(var i=1;i<Math.min(s.length,60);i++){var df=Math.abs(s[i][0]-s[i-1][0]);if(df>0&&df<tick)tick=df}});
+ if(!isFinite(tick))tick=mid*1e-4;var dec=Math.min(10,Math.max(0,Math.ceil(-Math.log10(tick)-1e-9)));
+ var pf=function(n){return n.toFixed(dec)};
+ var reach=Math.max(0.05,1.6*Math.abs((tp>0?tp:sl)-ref)/ref,1.2*Math.abs(sl-ref)/ref);
+ var width=Math.max(tick*3,mid*0.0002);
+ function walls(side,isBid){var b={};side.forEach(function(r){if(Math.abs(r[0]-mid)/mid>reach)return;var k=Math.floor(r[0]/width);var o=b[k]||(b[k]={n:0,lo:r[0],hi:r[0],top:r[0],tn:0});var n=r[0]*r[1];o.n+=n;if(r[0]<o.lo)o.lo=r[0];if(r[0]>o.hi)o.hi=r[0];if(n>o.tn){o.tn=n;o.top=r[0]}});
+  side.forEach(function(r){if(Math.abs(r[0]-mid)/mid>reach)return;var o=b[Math.floor(r[0]/width)];if(r[0]*r[1]>=0.25*o.tn){if(o.wl==null||r[0]<o.wl)o.wl=r[0];if(o.wh==null||r[0]>o.wh)o.wh=r[0]}});var arr=Object.keys(b).map(function(k){var o=b[k];o.lo=o.wl;o.hi=o.wh;return o});if(arr.length<5)return[];var s=arr.map(function(x){return x.n}).sort(function(x,y){return x-y});var med=s[Math.floor(s.length/2)]||1;
+  var ws=arr.filter(function(x){return x.n>=4*med}).map(function(x){x.x=x.n/med;x.bid=isBid;return x}).sort(function(a,b){return a.lo-b.lo});var mg=[];ws.forEach(function(w){var l=mg[mg.length-1];if(l&&w.lo-l.hi<=width){l.n+=w.n;if(w.hi>l.hi)l.hi=w.hi;if(w.tn>l.tn){l.tn=w.tn;l.top=w.top}l.x=Math.max(l.x,w.x)}else mg.push(w)});return mg}
+ var bw=walls(bids,true),aw=walls(asks,false);
+ var near=function(w){return Math.abs(w.top-ref)};
+ var trig=null,wall=null;
+ if(dir==='short'){var c=bw.filter(function(w){return w.hi<=ref*1.0005}).sort(function(a,b){return b.top-a.top});if(c.length){wall=c[0];trig=wall.lo-ticks*tick}}
+ else{var c2=aw.filter(function(w){return w.lo>=ref*0.9995}).sort(function(a,b){return a.top-b.top});if(c2.length){wall=c2[0];trig=wall.hi+ticks*tick}}
+ var lo=Math.min(sl,tp>0?tp:sl,ref),hi=Math.max(sl,tp>0?tp:sl,ref);
+ var inPath=function(w){var p=w.top;return p>=lo*0.999&&p<=hi*1.001};
+ var tpWalls=[],slWalls=[];
+ if(dir==='short'){tpWalls=bw.filter(function(w){return w.top<(trig||ref)&&tp>0&&w.top>=tp}).sort(function(a,b){return b.top-a.top});slWalls=aw.filter(function(w){return w.top>ref&&w.top<=sl}).sort(function(a,b){return a.top-b.top})}
+ else{tpWalls=aw.filter(function(w){return w.top>(trig||ref)&&tp>0&&w.top<=tp}).sort(function(a,b){return a.top-b.top});slWalls=bw.filter(function(w){return w.top<ref&&w.top>=sl}).sort(function(a,b){return b.top-a.top})}
+ var h='<div class="obs">'+esc2(exName)+' · '+L('قیمت میانی','mid')+' '+pf(mid)+' · '+L('اسپرد','spread')+' '+pf(asks[0][0]-bids[0][0])+' · '+L('تیک','tick')+' '+pf(tick)+'</div>';
+ if(d.approx)h+='<div class="obw">'+L('اندازهٔ قرارداد این صرافی مشخص نشد؛ مبلغ‌های دلاری تقریبی‌اند (نسبت دیوارها درست است).','Contract size unknown for this exchange: dollar amounts are approximate (wall ratios are still right).')+'</div>';
+ if(wall){h+='<div class="obg"><div class="obgl">'+(dir==='short'?L('شورت: نزدیک‌ترین دیوار خرید زیر ورود','Short: nearest buy wall under your entry'):L('لانگ: نزدیک‌ترین دیوار فروش بالای ورود','Long: nearest sell wall above your entry'))+'</div>'
+  +'<div class="obgv"><span>'+pf(wall.top)+'</span><em>'+usd(wall.n)+' · ×'+wall.x.toFixed(1)+'</em></div>'
+  +'<div class="obgl">'+L('تریگر پیشنهادی (','Suggested trigger (')+ticks+L(' تیک بعد از دیوار)',' ticks past the wall)')+'</div>'
+  +'<div class="obgv big"><span>'+pf(trig)+'</span><button type="button" class="obb" id="ob-use" data-p="'+pf(trig)+'">'+L('استفاده به‌عنوان ورود','Use as entry')+'</button></div></div>'}
+ else h+='<div class="obw">'+L('دیوار مشخصی در این سمت پیدا نشد؛ ورود تو بدون مانع سنگینه.','No clear wall on that side: your entry has no heavy order in front of it.')+'</div>';
+ function lst(t,a,cls){if(!a.length)return '';var s='<div class="obl '+cls+'"><b>'+t+'</b>';a.slice(0,4).forEach(function(w){s+='<span>'+pf(w.top)+' · '+usd(w.n)+' · ×'+w.x.toFixed(1)+' · '+(Math.abs(w.top-ref)/ref*100).toFixed(2)+'%</span>'});return s+'</div>'}
+ h+=lst(L('دیوار قبل از تارگت (احتمال گیر کردن قیمت)','Walls before your target (price may stall)'),tpWalls,'bad');
+ h+=lst(L('دیوار بین ورود و استاپ (محافظ استاپ)','Walls between entry and stop (protect the stop)'),slWalls,'good');
+ if(qty>0){var side=dir==='short'?bids:asks,rem=qty,cost=0;for(var i=0;i<side.length&&rem>0;i++){var t=Math.min(rem,side[i][1]);cost+=t*side[i][0];rem-=t}
+  if(rem>qty*1e-6)h+='<div class="obw">'+L('عمق کتاب برای این حجم کافی نیست.','The book is not deep enough for this size.')+'</div>';
+  else{var avg=cost/qty,best=side[0][0],sp=Math.abs(best-avg)/best*100;h+='<div class="obs">'+L('اگر با مارکت پر شود: میانگین ','Market fill: average ')+pf(avg)+' · '+L('اسلیپیج ','slippage ')+sp.toFixed(3)+'% ('+usd(Math.abs(best-avg)*qty)+')</div>'}}
+ return h}
+$e('ob-go').onclick=function(){var ref=num('c-en'),sl=num('c-st'),tp=num('c-tp');
+ if(!(ref>0)||!(sl>0)||ref===sl){out('<div class="obw">'+L('اول قیمت ورود و حد ضرر را در ماشین‌حساب بالا وارد کن.','Enter your entry price and stop in the calculator above first.')+'</div>');return}
+ var coin=$e('ob-coin').value.toUpperCase().replace(/[\s\/_-]/g,'').replace(/\.P$/,'').replace(/USDT$/,'');
+ if(!coin){out('<div class="obw">'+L('اسم کوین را وارد کن.','Enter the coin.')+'</div>');return}
+ ss('obCoin',coin);var v=$e('ob-ex').value,custom=null,ex='binance',name='Binance';
+ if(v.slice(0,2)==='c:'){custom=customs()[+v.slice(2)];if(!custom){out('<div class="obw">'+L('صرافی پیدا نشد','Exchange not found')+'</div>');return}name=custom.name}
+ else{ex=v.slice(2);name=($e('ob-ex').selectedOptions[0]||{}).textContent||ex}
+ var tk=Math.max(0,parseInt($e('ob-tk').value,10)||10),perp=$e('ob-mk').value!=='spot',qty=parseFloat(String((document.getElementById('c-qty')||{}).textContent||'').replace(/,/g,''))||0;
+ var btn=$e('ob-go');btn.disabled=true;out('<div class="obs">…</div>');
+ api('POST','/api/book',{coin:coin,ex:ex,perp:perp,custom:custom}).then(function(d){out(analyze(d,ref,sl,tp,tk,qty,name));var u=$e('ob-use');if(u)u.onclick=function(){var i=$e('c-en');i.value=u.dataset.p;i.dispatchEvent(new Event('input',{bubbles:true}));window.scrollTo({top:0,behavior:'smooth'})}})
+ .catch(function(e){out('<div class="obw">'+esc2((e&&e.message)||e)+'</div>')}).then(function(){btn.disabled=false})};
 })();</script>
 <script>(function(){var en=document.documentElement.lang==='en';
 var fb=document.querySelector('#p-a .fbar'),row=fb&&fb.querySelector('.frow');
